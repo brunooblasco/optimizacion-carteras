@@ -138,6 +138,11 @@ class Config:
     retencion: float = 0.19        # retención sobre dividendos e intereses (a cuenta del IRPF)
     meses_antiaplicacion: int = 2  # regla de recompra de valores cotizados (art. 33.5.f LIRPF)
 
+    # --- Vehículo (fondos frente a ETFs) ---
+    traspasos: bool = False        # fondos: los rebalanceos son traspasos y no tributan hasta el reembolso final
+    coste_anual: float = 0.0       # coste anual extra sobre el valor (gestión del roboadvisor, custodia…)
+    umbral_desviacion: float = 0.0 # solo rebalancea si algún peso se desvía más de esto (0 = siempre)
+
     # --- Estrategias ---
     momentum_meses: int = 12
     momentum_top: int = 5

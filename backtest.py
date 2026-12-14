@@ -41,7 +41,8 @@ class Cartera:
         self.costes += com + acciones * precio * self.cfg.spread_pct / 2
         self.caja += bruto - com
         self.acc[i] -= acciones
-        self.fis.vender(i, t, año, acciones, bruto - com)
+        if not self.cfg.traspasos:
+            self.fis.vender(i, t, año, acciones, bruto - com)
 
     def comprar(self, i, importe, precio, t):
         if importe <= 0:
@@ -51,7 +52,8 @@ class Cartera:
         self.costes += com + acciones * precio * self.cfg.spread_pct / 2
         self.caja -= importe + com
         self.acc[i] += acciones
-        self.fis.comprar(i, t, acciones, importe + com)
+        if not self.cfg.traspasos:
+            self.fis.comprar(i, t, acciones, importe + com)
 
     def valor(self, precios):
         return self.acc @ precios + self.caja
@@ -83,7 +85,11 @@ def backtest(P, D, rets, rf, estrategia, cfg, ventana=None, rebalanceo=None):
             dividendos = c.acc @ Dv[t]
             interes = c.caja * max(rfv[t], 0) if c.caja > 0 else 0.0           # caja remunerada
             for bruto in (dividendos, interes):
-                c.caja += c.fis.rendimiento(año, bruto) if cfg.aplicar_impuestos else bruto
+                tributa = cfg.aplicar_impuestos and not cfg.traspasos   # fondos de acumulación: no reparten
+                c.caja += c.fis.rendimiento(año, bruto) if tributa else bruto
+            if cfg.coste_anual:
+                c.costes += (c.acc @ Pv[t]) * cfg.coste_anual / 12
+                c.acc *= 1 - cfg.coste_anual / 12
         c.fis.caducar_pendientes(t)
         if cfg.aplicar_impuestos:
             if fecha.month == 2:
@@ -100,6 +106,8 @@ def backtest(P, D, rets, rf, estrategia, cfg, ventana=None, rebalanceo=None):
             w = np.zeros(n)
             w[disp] = estrategia(hist.loc[:, disp], np.nanmean(rfv[t - ventana + 1:t + 1]), cfg)
             pesos.append(w)
+            if cfg.umbral_desviacion and t > t0 and np.abs(w - c.acc * Pv[t] / V).max() < cfg.umbral_desviacion:
+                continue                                  # dentro de la banda: no se rebalancea
             delta = w * V - c.acc * Pv[t]
             delta[np.abs(delta) < cfg.umbral_operacion * V] = 0
             for i in np.where(delta < 0)[0]:
@@ -115,7 +123,10 @@ def backtest(P, D, rets, rf, estrategia, cfg, ventana=None, rebalanceo=None):
     # Liquidación final: vender todo y cerrar los años abiertos
     for i in np.where(c.acc > 0)[0]:
         c.vender(i, c.acc[i], Pv[T - 1, i], T - 1, fechas[T - 1].year)
-    if cfg.aplicar_impuestos:
+    if cfg.aplicar_impuestos and cfg.traspasos:          # reembolso final: tributa todo lo ganado
+        from fiscal import irpf_ahorro
+        impuesto_a_pagar += irpf_ahorro(max(c.caja - cfg.capital, 0), cfg.tramos_ahorro)
+    elif cfg.aplicar_impuestos:
         for año in c.fis.años_abiertos():
             impuesto_a_pagar += c.fis.cerrar_año(año)
     neto = c.caja - impuesto_a_pagar
