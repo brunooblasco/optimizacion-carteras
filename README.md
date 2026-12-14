@@ -2,6 +2,8 @@
 
 Backtest walk-forward de estrategias de asignación de activos para un **inversor particular residente en España**: ETFs UCITS reales, comisiones de broker, horquilla compra-venta, IRPF del ahorro con FIFO, regla de los dos meses y dividendos, y una validación estadística que corrige por comparaciones múltiples y por sobreajuste.
 
+**[Probar la aplicación web](https://optimizacion-carteras.streamlit.app)**: cambia el broker, el capital o la estrategia y mira los resultados al momento.
+
 ## Pregunta
 
 Los modelos de optimización de carteras prometen la mejor combinación de rentabilidad y riesgo, pero estiman rentabilidades y covarianzas con datos pasados muy ruidosos. Este proyecto comprueba si esa optimización aporta valor **fuera de la muestra**, **después de costes e impuestos reales** y **con significación estadística**, frente a alternativas sencillas.
